@@ -28,7 +28,7 @@ class World3DView(context: Context) : GLSurfaceView(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; return true }
+            MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; return true }\n            MotionEvent.ACTION_POINTER_DOWN -> { if (event.pointerCount >= 2) pinchDistance = pointerDistance(event); return true }\n            MotionEvent.ACTION_POINTER_UP -> { pinchDistance = 0f; return true }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.x - lastX
                 val dy = event.y - lastY
@@ -96,7 +96,7 @@ private class WorldRenderer : GLSurfaceView.Renderer {
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         GLES20.glViewport(0, 0, width, height)
-        Matrix.perspectiveM(projection, 0, 43f, width.toFloat() / height.coerceAtLeast(1), 0.1f, 120f)
+        Matrix.perspectiveM(projection, 0, 43f, width.toFloat() / height.coerceAtLeast(1), 0.1f, 260f)
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -104,14 +104,14 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         GLES20.glUseProgram(program)
         val rad = Math.toRadians(angle.toDouble())
         val elev = Math.toRadians(elevation.toDouble())
-        val radius = 19f
+        val radius = cameraRadius
         val eyeX = (sin(rad) * cos(elev) * radius).toFloat()
         val eyeY = (sin(elev) * radius + 2.5).toFloat()
         val eyeZ = (cos(rad) * cos(elev) * radius).toFloat()
         Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 0f, 0f, 0f, 1f, 0f)
 
         // Broad sculpted battlefield floor and modular terrain.
-        box(0f, -0.32f, 0f, 22f, 0.55f, 22f, 0.20f, 0.34f, 0.22f)
+        box(0f, -0.32f, 0f, 128f, 0.55f, 128f, 0.20f, 0.34f, 0.22f)\n        // Large traversable continental field: broad biome patches make zooming out meaningful.\n        for (gx in -56..56 step 8) for (gz in -56..56 step 8) {\n            val seed = kotlin.math.abs(gx * 31 + gz * 17) % 100\n            val col = when { seed < 18 -> floatArrayOf(0.17f,0.29f,0.19f); seed < 31 -> floatArrayOf(0.38f,0.34f,0.22f); seed < 43 -> floatArrayOf(0.27f,0.31f,0.34f); else -> floatArrayOf(0.22f,0.36f,0.22f) }\n            box(gx.toFloat(), -0.005f, gz.toFloat(), 7.85f, 0.025f, 7.85f, col[0], col[1], col[2])\n        }
         for (x in -5..5) for (z in -5..5) {
             if ((x + z) % 3 == 0) box(x * 1.8f, 0.005f, z * 1.8f, 1.72f, 0.035f, 1.72f, 0.24f, 0.39f, 0.24f)
         }
