@@ -164,11 +164,54 @@ private class WorldRenderer : GLSurfaceView.Renderer {
 
     private fun soldier(x: Float, z: Float, phase: Float) {
         box(x, 0.45f, z, 0.28f, 0.68f, 0.22f, 0.24f, 0.31f, 0.25f)
-        box(x, 0.91f, z, 0.27f, 0.27f, 0.27f, 0.68f, 0.52f, 0.36f)
+        // Rounded head and helmet soften the toy-like silhouette without becoming photorealistic.
+        sphere(x, 0.91f, z, 0.145f, 0.16f, 0.145f, 0.72f, 0.56f, 0.39f)
+        sphere(x, 1.035f, z, 0.155f, 0.075f, 0.155f, 0.22f, 0.29f, 0.23f)
+        box(x, 0.92f, z - 0.145f, 0.16f, 0.045f, 0.045f, 0.18f, 0.24f, 0.19f)
         box(x, 0.12f, z - 0.09f + sin(phase) * 0.08f, 0.13f, 0.35f, 0.14f, 0.16f, 0.19f, 0.17f)
         box(x, 0.12f, z + 0.09f - sin(phase) * 0.08f, 0.13f, 0.35f, 0.14f, 0.16f, 0.19f, 0.17f)
         box(x + 0.19f, 0.48f, z - 0.12f, 0.13f, 0.48f, 0.13f, 0.28f, 0.34f, 0.27f, sin(phase) * 0.22f)
         box(x - 0.19f, 0.48f, z + 0.12f, 0.13f, 0.48f, 0.13f, 0.28f, 0.34f, 0.27f, -sin(phase) * 0.22f)
+    }
+
+    /** Smooth low-poly sphere used for helmets, heads, wheels and rounded props. */
+    private fun sphere(x: Float, y: Float, z: Float, rx: Float, ry: Float, rz: Float,
+                       r: Float, g: Float, b: Float) {
+        val vertices = ArrayList<Float>(900)
+        val rings = 8
+        val segments = 12
+        fun point(v: Float, u: Float) {
+            vertices.add(x + rx * cos(v) * cos(u))
+            vertices.add(y + ry * sin(v))
+            vertices.add(z + rz * cos(v) * sin(u))
+        }
+        for (i in 0 until rings) {
+            val v0 = (-Math.PI / 2.0 + Math.PI * i / rings).toFloat()
+            val v1 = (-Math.PI / 2.0 + Math.PI * (i + 1) / rings).toFloat()
+            for (j in 0 until segments) {
+                val u0 = (2.0 * Math.PI * j / segments).toFloat()
+                val u1 = (2.0 * Math.PI * (j + 1) / segments).toFloat()
+                point(v0, u0); point(v1, u0); point(v1, u1)
+                point(v0, u0); point(v1, u1); point(v0, u1)
+            }
+        }
+        drawMesh(vertices.toFloatArray(), r, g, b)
+    }
+
+    private fun drawMesh(vertices: FloatArray, r: Float, g: Float, b: Float) {
+        val buffer = ByteBuffer.allocateDirect(vertices.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+        buffer.put(vertices).position(0)
+        Matrix.setIdentityM(model, 0)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        val finalMvp = FloatArray(16)
+        Matrix.multiplyMM(finalMvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, finalMvp, 0)
+        GLES20.glUniform4f(colorHandle, r, g, b, 1f)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, buffer)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, vertices.size / 3)
+        GLES20.glDisableVertexAttribArray(positionHandle)
     }
 
     private fun tree(x: Float, z: Float, s: Float) {
