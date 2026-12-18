@@ -1,0 +1,213 @@
+package com.kingdomwars.ultimate
+
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import android.view.MotionEvent
+import kotlin.math.cos
+import kotlin.math.sin
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+/** First playable 3D presentation layer: stylized terrain, settlement, troops and an animated tank. */
+class World3DView(context: Context) : GLSurfaceView(context) {
+    private val worldRenderer = WorldRenderer()
+    private var lastX = 0f
+    private var lastY = 0f
+
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(worldRenderer)
+        renderMode = RENDERMODE_CONTINUOUSLY
+        isFocusable = true
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; return true }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastX
+                val dy = event.y - lastY
+                worldRenderer.orbit(dx * 0.45f, dy * 0.25f)
+                lastX = event.x; lastY = event.y
+                return true
+            }
+            MotionEvent.ACTION_UP -> return true
+        }
+        return true
+    }
+}
+
+private class WorldRenderer : GLSurfaceView.Renderer {
+    private var program = 0
+    private var positionHandle = 0
+    private var colorHandle = 0
+    private var mvpHandle = 0
+    private val projection = FloatArray(16)
+    private val view = FloatArray(16)
+    private val model = FloatArray(16)
+    private val mvp = FloatArray(16)
+    private var angle = -38f
+    private var elevation = 34f
+    private var startTime = 0L
+    private lateinit var cube: FloatBuffer
+
+    fun orbit(dx: Float, dy: Float) {
+        angle += dx
+        elevation = (elevation + dy).coerceIn(15f, 68f)
+    }
+
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        GLES20.glClearColor(0.035f, 0.055f, 0.075f, 1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glEnable(GLES20.GL_CULL_FACE)
+        val vertex = """
+            uniform mat4 uMvp;
+            attribute vec3 aPosition;
+            void main(){ gl_Position = uMvp * vec4(aPosition,1.0); }
+        """.trimIndent()
+        val fragment = """
+            precision mediump float;
+            uniform vec4 uColor;
+            void main(){ gl_FragColor = uColor; }
+        """.trimIndent()
+        val vs = compile(GLES20.GL_VERTEX_SHADER, vertex)
+        val fs = compile(GLES20.GL_FRAGMENT_SHADER, fragment)
+        program = GLES20.glCreateProgram()
+        GLES20.glAttachShader(program, vs); GLES20.glAttachShader(program, fs)
+        GLES20.glLinkProgram(program)
+        positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
+        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
+        mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
+        cube = ByteBuffer.allocateDirect(CUBE.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        cube.put(CUBE).position(0)
+        startTime = System.nanoTime()
+    }
+
+    private fun compile(type: Int, source: String): Int {
+        val shader = GLES20.glCreateShader(type)
+        GLES20.glShaderSource(shader, source); GLES20.glCompileShader(shader)
+        return shader
+    }
+
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+        GLES20.glViewport(0, 0, width, height)
+        Matrix.perspectiveM(projection, 0, 43f, width.toFloat() / height.coerceAtLeast(1), 0.1f, 120f)
+    }
+
+    override fun onDrawFrame(gl: GL10?) {
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        GLES20.glUseProgram(program)
+        val rad = Math.toRadians(angle.toDouble())
+        val elev = Math.toRadians(elevation.toDouble())
+        val radius = 19f
+        val eyeX = (sin(rad) * cos(elev) * radius).toFloat()
+        val eyeY = (sin(elev) * radius + 2.5).toFloat()
+        val eyeZ = (cos(rad) * cos(elev) * radius).toFloat()
+        Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 0f, 0f, 0f, 1f, 0f)
+
+        // Broad sculpted battlefield floor and modular terrain.
+        box(0f, -0.32f, 0f, 22f, 0.55f, 22f, 0.20f, 0.34f, 0.22f)
+        for (x in -5..5) for (z in -5..5) {
+            if ((x + z) % 3 == 0) box(x * 1.8f, 0.005f, z * 1.8f, 1.72f, 0.035f, 1.72f, 0.24f, 0.39f, 0.24f)
+        }
+        // River ribbon and rocky high ground.
+        box(-5.2f, -0.02f, 0f, 1.25f, 0.08f, 18f, 0.12f, 0.38f, 0.58f)
+        for (i in 0..5) {
+            val x = 4.7f + (i % 2) * 1.25f
+            val z = -5.5f + i * 2.1f
+            pyramid(x, 0.1f, z, 2.5f, 2.2f + (i % 3) * 0.6f, 0.20f, 0.28f, 0.22f)
+        }
+        // Conifer forest.
+        for (i in 0..13) {
+            val x = -8.0f + (i % 4) * 1.05f
+            val z = -7.0f + (i / 4) * 1.15f
+            tree(x, z, 0.8f + (i % 3) * 0.12f)
+        }
+        // Fortified town: walls, towers, keep and warm roofs.
+        box(2.3f, 0.48f, 1.2f, 5.4f, 0.95f, 0.22f, 0.55f, 0.58f, 0.56f)
+        box(2.3f, 0.48f, 5.1f, 5.4f, 0.95f, 0.22f, 0.55f, 0.58f, 0.56f)
+        box(-0.3f, 0.48f, 3.15f, 0.22f, 0.95f, 3.9f, 0.55f, 0.58f, 0.56f)
+        box(4.9f, 0.48f, 3.15f, 0.22f, 0.95f, 3.9f, 0.55f, 0.58f, 0.56f)
+        for (p in arrayOf(floatArrayOf(-0.3f,1.2f), floatArrayOf(4.9f,1.2f), floatArrayOf(-0.3f,5.1f), floatArrayOf(4.9f,5.1f))) {
+            box(p[0], 0.9f, p[1], 0.72f, 1.8f, 0.72f, 0.63f, 0.62f, 0.55f)
+            pyramid(p[0], 1.82f, p[1], 0.9f, 0.85f, 0.48f, 0.18f, 0.13f)
+        }
+        box(2.2f, 0.75f, 3.0f, 1.8f, 1.5f, 1.55f, 0.67f, 0.62f, 0.51f)
+        pyramid(2.2f, 1.5f, 3.0f, 2.0f, 1.1f, 0.42f, 0.16f, 0.12f)
+        box(3.8f, 0.45f, 2.0f, 0.85f, 0.9f, 0.8f, 0.72f, 0.66f, 0.55f)
+        pyramid(3.8f, 0.9f, 2.0f, 0.95f, 0.65f, 0.46f, 0.19f, 0.13f)
+
+        val t = (System.nanoTime() - startTime) / 1_000_000_000f
+        // Moving tank with animated tracks, hull and independently rotating turret.
+        val tankX = -2.7f + sin(t * 0.42f) * 1.1f
+        box(tankX, 0.36f, -1.7f, 2.0f, 0.55f, 1.15f, 0.26f, 0.31f, 0.28f)
+        box(tankX, 0.18f, -2.28f, 2.15f, 0.28f, 0.28f, 0.12f, 0.14f, 0.13f)
+        box(tankX, 0.18f, -1.12f, 2.15f, 0.28f, 0.28f, 0.12f, 0.14f, 0.13f)
+        box(tankX, 0.76f, -1.7f, 1.0f, 0.35f, 0.85f, 0.34f, 0.39f, 0.33f, t * 0.38f)
+        box(tankX, 0.78f, -2.25f, 0.18f, 0.18f, 1.15f, 0.19f, 0.22f, 0.19f, t * 0.38f)
+
+        // Marching infantry squad with a subtle alternating gait.
+        for (i in 0..3) {
+            val sx = 0.4f + i * 0.62f
+            val phase = t * 5f + i * 0.8f
+            soldier(sx, -2.8f + sin(t * 0.35f) * 0.25f, phase)
+        }
+        // Small supply depot and watch post.
+        box(-6.8f, 0.35f, 3.8f, 1.5f, 0.7f, 1.3f, 0.47f, 0.43f, 0.34f)
+        pyramid(-6.8f, 0.7f, 3.8f, 1.7f, 0.8f, 0.34f, 0.17f, 0.12f)
+    }
+
+    private fun soldier(x: Float, z: Float, phase: Float) {
+        box(x, 0.45f, z, 0.28f, 0.68f, 0.22f, 0.24f, 0.31f, 0.25f)
+        box(x, 0.91f, z, 0.27f, 0.27f, 0.27f, 0.68f, 0.52f, 0.36f)
+        box(x, 0.12f, z - 0.09f + sin(phase) * 0.08f, 0.13f, 0.35f, 0.14f, 0.16f, 0.19f, 0.17f)
+        box(x, 0.12f, z + 0.09f - sin(phase) * 0.08f, 0.13f, 0.35f, 0.14f, 0.16f, 0.19f, 0.17f)
+        box(x + 0.19f, 0.48f, z - 0.12f, 0.13f, 0.48f, 0.13f, 0.28f, 0.34f, 0.27f, sin(phase) * 0.22f)
+        box(x - 0.19f, 0.48f, z + 0.12f, 0.13f, 0.48f, 0.13f, 0.28f, 0.34f, 0.27f, -sin(phase) * 0.22f)
+    }
+
+    private fun tree(x: Float, z: Float, s: Float) {
+        box(x, 0.45f * s, z, 0.18f * s, 0.9f * s, 0.18f * s, 0.30f, 0.20f, 0.13f)
+        pyramid(x, 0.75f * s, z, 1.05f * s, 1.45f * s, 0.12f, 0.32f, 0.20f)
+    }
+
+    private fun pyramid(x: Float, y: Float, z: Float, width: Float, height: Float, r: Float, g: Float, b: Float) {
+        // A stepped, low-poly peak built from a tapered block.
+        box(x, y + height * 0.25f, z, width, height * 0.5f, width, r, g, b)
+        box(x, y + height * 0.62f, z, width * 0.62f, height * 0.28f, width * 0.62f, r * 0.9f, g * 0.9f, b * 0.9f)
+    }
+
+    private fun box(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float,
+                    r: Float, g: Float, b: Float, rotation: Float = 0f) {
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, x, y, z)
+        if (rotation != 0f) Matrix.rotateM(model, 0, rotation, 0f, 1f, 0f)
+        Matrix.scaleM(model, 0, sx, sy, sz)
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0)
+        val finalMvp = FloatArray(16)
+        Matrix.multiplyMM(finalMvp, 0, projection, 0, mvp, 0)
+        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, finalMvp, 0)
+        GLES20.glUniform4f(colorHandle, r, g, b, 1f)
+        cube.position(0)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, cube)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
+        GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    companion object {
+        private val CUBE = floatArrayOf(
+            -0.5f,-0.5f,0.5f, 0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f, -0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f, -0.5f,0.5f,0.5f,
+            0.5f,-0.5f,-0.5f, -0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f, 0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f, 0.5f,0.5f,-0.5f,
+            -0.5f,-0.5f,-0.5f, -0.5f,-0.5f,0.5f, -0.5f,0.5f,0.5f, -0.5f,-0.5f,-0.5f, -0.5f,0.5f,0.5f, -0.5f,0.5f,-0.5f,
+            0.5f,-0.5f,0.5f, 0.5f,-0.5f,-0.5f, 0.5f,0.5f,-0.5f, 0.5f,-0.5f,0.5f, 0.5f,0.5f,-0.5f, 0.5f,0.5f,0.5f,
+            -0.5f,0.5f,0.5f, 0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f, -0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f, -0.5f,0.5f,-0.5f,
+            -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f, -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f, -0.5f,-0.5f,0.5f
+        )
+    }
+}
