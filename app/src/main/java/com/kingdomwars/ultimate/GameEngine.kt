@@ -161,7 +161,7 @@ class GameEngine(private val context: Context? = null) {
     @Synchronized fun build(x: Int, y: Int, building: String): Boolean {
         if (!inside(x, y)) return false
         val tile = tiles[y][x]; val n = nations[activePlayer]
-        if (tile.owner != activePlayer || tile.structure.isNotEmpty() || tile.terrain == Terrain.WATER) return false
+        if (tile.owner != activePlayer || tile.structure.isNotEmpty() || (tile.terrain == Terrain.WATER && building != "Port")) return false
         val cost = when (building) { "Farm" -> 100; "Factory" -> 260; "Fort" -> 180; "ResearchLab" -> 240; "Airfield" -> 300; "Port" -> 280; else -> return false }
         if (n.gold < cost || (building == "Port" && tile.terrain != Terrain.WATER)) return false
         n.gold -= cost; tile.structure = building; tile.level = 1
