@@ -23,12 +23,14 @@ object GameFactory {
         val blue = Faction("blue", "Northern Kingdom", 0xFF3977D5)
         val red = Faction("red", "Southern Empire", 0xFFD94B43)
         listOf(blue, red).forEach {
-            it.treasury.add(ResourceType.GOLD, 500)
-            it.treasury.add(ResourceType.FOOD, 300)
-            it.treasury.add(ResourceType.WOOD, 120)
-            it.treasury.add(ResourceType.STONE, 100)
-            it.treasury.add(ResourceType.IRON, 60)
-            it.treasury.add(ResourceType.KNOWLEDGE, 20)
+            it.treasury.addAll(mapOf(
+                ResourceType.GOLD to 500L,
+                ResourceType.FOOD to 300L,
+                ResourceType.WOOD to 120L,
+                ResourceType.STONE to 100L,
+                ResourceType.IRON to 60L,
+                ResourceType.KNOWLEDGE to 20L
+            ))
         }
 
         val blueCapital = HexCoord(3, height / 2)
@@ -40,6 +42,9 @@ object GameFactory {
             "blue_capital" to City("blue_capital", blue.id, "Aster", blueCapital, population = 8, level = 2),
             "red_capital" to City("red_capital", red.id, "Veyron", redCapital, population = 8, level = 2)
         )
+        world.tileAt(blueCapital)?.cityId = "blue_capital"
+        world.tileAt(redCapital)?.cityId = "red_capital"
+
         val units = mutableMapOf<String, MilitaryUnit>()
         fun addStartingUnit(id: String, faction: Faction, definitionId: String, position: HexCoord) {
             val definition = requireNotNull(GameCatalog.units[definitionId])
