@@ -16,7 +16,12 @@ data class Treasury(private val balances: MutableMap<ResourceType, Long> = mutab
 
     fun add(type: ResourceType, amount: Long) {
         require(amount >= 0)
-        balances[type] = (this.amount(type) + amount).coerceAtLeast(0L)
+        balances[type] = Math.addExact(this.amount(type), amount)
+    }
+
+    fun addAll(amounts: Map<ResourceType, Long>) {
+        require(amounts.values.all { it >= 0 })
+        amounts.forEach { (type, amount) -> add(type, amount) }
     }
 
     fun snapshot(): Map<ResourceType, Long> = balances.toMap()
@@ -24,7 +29,7 @@ data class Treasury(private val balances: MutableMap<ResourceType, Long> = mutab
 
 data class City(
     val id: String,
-    val ownerId: String,
+    var ownerId: String,
     val name: String,
     val center: HexCoord,
     var population: Int = 1,
