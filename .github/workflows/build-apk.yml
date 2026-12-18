@@ -1,0 +1,33 @@
+name: Build Kingdom Wars APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Kingdom_Wars_Standalone_Source.zip'
+      - '.github/workflows/build-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Prepare project
+        run: |
+          if [ -f Kingdom_Wars_Standalone_Source.zip ]; then
+            unzip -o Kingdom_Wars_Standalone_Source.zip
+          fi
+          test -f HabitQuest/settings.gradle.kts
+          cp -a HabitQuest/. .
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kingdom-Wars-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
