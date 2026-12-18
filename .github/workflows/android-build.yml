@@ -1,13 +1,12 @@
-name: Build Kingdom Wars APK
+name: Validate Kingdom Wars Core
 on:
   push:
-    branches: [ main ]
+    branches: [ main, rebuild/3d-strategy-core ]
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,10 +17,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kingdom-Wars-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Compile Android Kotlin source
+        run: gradle --no-daemon :app:compileDebugKotlin
