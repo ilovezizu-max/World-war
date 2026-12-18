@@ -43,7 +43,16 @@ object GameFactory {
         val units = mutableMapOf<String, MilitaryUnit>()
         fun addStartingUnit(id: String, faction: Faction, definitionId: String, position: HexCoord) {
             val definition = requireNotNull(GameCatalog.units[definitionId])
-            units[id] = MilitaryUnit(id, definitionId, faction.id, position, definition.maxHealth)
+            val ammo = definition.weaponIds.mapNotNull(GameCatalog.weapons::get)
+                .maxOfOrNull { it.ammunitionCapacity } ?: 0
+            units[id] = MilitaryUnit(
+                id = id,
+                definitionId = definitionId,
+                ownerId = faction.id,
+                position = position,
+                health = definition.maxHealth,
+                ammunition = ammo
+            )
         }
         addStartingUnit("blue_guard", blue, "spearmen", HexCoord(4, height / 2))
         addStartingUnit("blue_archers", blue, "archers", HexCoord(3, height / 2 + 1))
