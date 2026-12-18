@@ -10,7 +10,7 @@ data class Treasury(private val balances: MutableMap<ResourceType, Long> = mutab
 
     fun spend(cost: Map<ResourceType, Int>): Boolean {
         if (!canAfford(cost)) return false
-        cost.forEach { (type, amount) -> balances[type] = amount(type) - amount }
+        cost.forEach { (type, amount) -> balances[type] = this.amount(type) - amount }
         return true
     }
 
