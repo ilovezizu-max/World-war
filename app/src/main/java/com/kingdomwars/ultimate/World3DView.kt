@@ -182,6 +182,33 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         pyramid(3.8f, 0.9f, 2.0f, 0.95f, 0.65f, 0.46f, 0.19f, 0.13f)
 
         val t = (System.nanoTime() - startTime) / 1_000_000_000f
+        // Procedural wilderness and battlefield clutter spread across the expanded world.
+        // Fixed integer formulas keep the layout stable between launches.
+        for (i in 0..119) {
+            val x = ((i * 73 + 19) % 470 - 235).toFloat()
+            val z = ((i * 137 + 41) % 470 - 235).toFloat()
+            val scale = 0.65f + (i % 5) * 0.13f
+            tree(x, z, scale)
+        }
+        // Broken stone, supply crates and abandoned defensive positions.
+        for (i in 0..59) {
+            val x = ((i * 97 + 11) % 460 - 230).toFloat()
+            val z = ((i * 181 + 29) % 460 - 230).toFloat()
+            val s = 0.45f + (i % 4) * 0.18f
+            box(x, 0.18f, z, s, 0.35f + (i % 3) * 0.12f, s * 0.8f,
+                0.30f + (i % 3) * 0.035f, 0.29f, 0.25f)
+            if (i % 3 == 0) {
+                box(x + 0.7f, 0.14f, z + 0.4f, 0.55f, 0.28f, 0.55f, 0.42f, 0.32f, 0.18f)
+            }
+        }
+        // Scattered watch posts make the far map feel occupied rather than empty.
+        for (i in 0..23) {
+            val x = ((i * 151 + 37) % 440 - 220).toFloat()
+            val z = ((i * 211 + 53) % 440 - 220).toFloat()
+            box(x, 0.42f, z, 1.2f, 0.8f, 1.2f, 0.38f, 0.34f, 0.27f)
+            box(x, 1.0f, z, 0.22f, 0.45f, 0.22f, 0.22f, 0.24f, 0.21f)
+        }
+
         // Moving tank with animated tracks, hull and independently rotating turret.
         val tankX = -2.7f + sin(t * 0.42f) * 1.1f
         box(tankX, 0.36f, -1.7f, 2.0f, 0.55f, 1.15f, 0.26f, 0.31f, 0.28f)
