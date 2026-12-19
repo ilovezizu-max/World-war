@@ -1,0 +1,19 @@
+name: Package World War Source
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild/3d-strategy-core
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source
+        run: |
+          zip -qr World-war-project.zip . -x '.git/*'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-war-project-source
+          path: World-war-project.zip
+          retention-days: 30
