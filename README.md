@@ -4,17 +4,22 @@ Android strategy-game prototype built with Kotlin and OpenGL ES 2.0.
 
 ## Current state
 
-- Full-screen landscape 3D battlefield renderer with low-poly terrain, river, hills, forest, fortified settlement, soldiers and an animated tank.
-- Camera orbit with one-finger drag and zoom with a two-finger pinch.
+- Full-screen 3D battlefield renderer with low-poly terrain, orbit camera and pinch zoom.
 - Strategy simulation core with a generated 128×128 tile map and four nations.
 - Twelve unit classes, including infantry, artillery, tanks, aircraft and naval units.
-- Core simulation rules for movement, terrain-aware path checks, combat, ammunition, fuel, recruitment, construction, research, diplomacy, AI turns, scenarios, save/load and replay event recording.
-- A compact on-screen command bar currently exposes recruitment, war declaration, research, save and end-turn actions.
+- Core simulation rules for movement, combat, ammunition, fuel, recruitment, construction, research, diplomacy, AI turns, scenarios, save/load and replay recording.
+- The 3D renderer now receives live unit snapshots from the simulation and displays units with faction colors.
+- The command bar now invokes real recruitment, war declaration, research, save and end-turn actions.
+- The status HUD displays the active simulation state.
 
 ## Important limitations
 
-The current 3D renderer is still a visual prototype: it does not yet draw every tile, unit and battle event from the 128×128 simulation state. The map interaction, selected-unit command flow, combat animation/effects, complete economy and diplomacy UI, robust AI, and two-device Wi-Fi multiplayer still need integration and testing. The simulation's save method exists, but a full user-facing save/load interface is not complete.
+The battlefield terrain is still a visual prototype rather than a complete rendering of the 128×128 simulation map. Tap-to-select, movement orders, reachable-tile overlays, attack targeting and combat effects remain to be implemented. The current AI is basic, and two-device Wi-Fi multiplayer is not yet implemented. Save exists in the engine, but a full load interface and automated persistence tests are still needed.
+
+## Open-source research
+
+See [docs/OPEN_SOURCE_RESEARCH.md](docs/OPEN_SOURCE_RESEARCH.md) for the reviewed projects, license notes, architecture decisions and next implementation steps. No third-party source code or game assets were copied in this integration pass.
 
 ## Build
 
-The Android project uses Gradle Kotlin DSL. The GitHub Actions workflow builds a debug APK; check the Actions tab for the latest run and its APK artifact.
+The Android project uses Gradle Kotlin DSL. The integration branch is configured to run Kotlin compilation and a debug APK build through GitHub Actions.
