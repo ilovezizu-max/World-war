@@ -64,7 +64,7 @@ class MainActivity : Activity() {
             if (u != null) "تانک استخدام شد (ID ${u.id})" else "استخدام ناموفق: منابع یا جای خالی کافی نیست"
         }
         command("اعلام جنگ") {
-            val enemy = (1..3).firstOrNull { engine.relation(0, it) != GameEngine.Relation.WAR }
+            val enemy = engine.nations.indices.firstOrNull { it != engine.activePlayer && engine.relation(engine.activePlayer, it) != GameEngine.Relation.WAR }
             if (enemy != null && engine.diplomacy(enemy, GameEngine.Relation.WAR)) "جنگ با ${engine.nations[enemy].name} آغاز شد"
             else "همه دشمنان در وضعیت جنگ هستند"
         }
