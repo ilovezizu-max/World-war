@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rebuild/3d-strategy-core
+      - integration/open-source-systems
   workflow_dispatch:
 
 permissions:
