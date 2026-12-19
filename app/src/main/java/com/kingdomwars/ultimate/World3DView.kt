@@ -142,8 +142,20 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         for (x in -5..5) for (z in -5..5) {
             if ((x + z) % 3 == 0) box(x * 1.8f, 0.005f, z * 1.8f, 1.72f, 0.035f, 1.72f, 0.24f, 0.39f, 0.24f)
         }
-        // River ribbon and rocky high ground.
-        box(-5.2f, -0.02f, 0f, 1.25f, 0.08f, 18f, 0.12f, 0.38f, 0.58f)
+        // River ribbon, sandy banks and a timber bridge.
+        box(-5.2f, -0.02f, 0f, 1.25f, 0.08f, 22f, 0.10f, 0.34f, 0.54f)
+        box(-6.0f, 0.015f, 0f, 0.38f, 0.035f, 22f, 0.48f, 0.40f, 0.25f)
+        box(-4.4f, 0.015f, 0f, 0.38f, 0.035f, 22f, 0.48f, 0.40f, 0.25f)
+        for (i in -2..2) {
+            box(-5.2f, 0.18f, i * 0.42f, 1.9f, 0.16f, 0.34f, 0.40f, 0.27f, 0.16f)
+        }
+        // Winding dirt road connecting the settlement and forward positions.
+        for (i in 0..11) {
+            val z = -13f + i * 1.65f
+            val x = if (i < 6) 1.0f else 1.0f + (i - 5) * 0.65f
+            box(x, 0.035f, z, 2.3f, 0.045f, 1.55f, 0.42f, 0.34f, 0.23f)
+            box(x, 0.064f, z, 0.10f, 0.012f, 0.55f, 0.68f, 0.57f, 0.38f)
+        }
         for (i in 0..5) {
             val x = 4.7f + (i % 2) * 1.25f
             val z = -5.5f + i * 2.1f
@@ -184,9 +196,46 @@ private class WorldRenderer : GLSurfaceView.Renderer {
             val phase = t * 5f + i * 0.8f
             soldier(sx, -2.8f + sin(t * 0.35f) * 0.25f, phase)
         }
-        // Small supply depot and watch post.
-        box(-6.8f, 0.35f, 3.8f, 1.5f, 0.7f, 1.3f, 0.47f, 0.43f, 0.34f)
-        pyramid(-6.8f, 0.7f, 3.8f, 1.7f, 0.8f, 0.34f, 0.17f, 0.12f)
+        // Forward command post with sandbag perimeter and radio mast.
+        box(-7.0f, 0.32f, 4.0f, 1.7f, 0.64f, 1.45f, 0.40f, 0.39f, 0.30f)
+        pyramid(-7.0f, 0.64f, 4.0f, 1.8f, 0.75f, 0.30f, 0.24f, 0.16f)
+        for (i in 0..5) {
+            val a = i * 0.42f
+            box(-8.1f + a, 0.16f, 2.95f, 0.34f, 0.30f, 0.34f, 0.48f, 0.40f, 0.27f)
+            box(-8.1f + a, 0.16f, 5.05f, 0.34f, 0.30f, 0.34f, 0.48f, 0.40f, 0.27f)
+        }
+        box(-6.2f, 1.45f, 4.0f, 0.08f, 2.1f, 0.08f, 0.20f, 0.22f, 0.20f)
+        box(-6.2f, 2.35f, 4.0f, 0.65f, 0.34f, 0.05f, 0.72f, 0.16f, 0.12f)
+        // Artillery battery and armored support vehicle.
+        artillery(-3.8f, -5.2f)
+        armoredVehicle(6.7f, -3.2f, t)
+        // Defensive trench line with firing bays.
+        box(7.0f, 0.12f, 5.7f, 8.5f, 0.24f, 0.65f, 0.28f, 0.25f, 0.19f)
+        for (i in 0..5) {
+            box(3.2f + i * 1.45f, 0.28f, 5.7f, 0.72f, 0.30f, 0.92f, 0.43f, 0.37f, 0.25f)
+        }
+    }
+
+    private fun artillery(x: Float, z: Float) {
+        box(x, 0.24f, z, 1.25f, 0.35f, 0.85f, 0.25f, 0.29f, 0.24f)
+        sphere(x - 0.45f, 0.22f, z + 0.48f, 0.22f, 0.22f, 0.10f, 0.10f, 0.12f, 0.11f)
+        sphere(x + 0.45f, 0.22f, z + 0.48f, 0.22f, 0.22f, 0.10f, 0.10f, 0.12f, 0.11f)
+        box(x, 0.55f, z - 0.12f, 0.55f, 0.25f, 0.55f, 0.32f, 0.36f, 0.29f)
+        box(x, 0.72f, z - 0.72f, 0.18f, 0.18f, 1.35f, 0.18f, 0.21f, 0.18f)
+        box(x - 0.62f, 0.18f, z - 0.12f, 0.12f, 0.30f, 1.25f, 0.18f, 0.20f, 0.17f)
+        box(x + 0.62f, 0.18f, z - 0.12f, 0.12f, 0.30f, 1.25f, 0.18f, 0.20f, 0.17f)
+    }
+
+    private fun armoredVehicle(x: Float, z: Float, time: Float) {
+        box(x, 0.38f, z, 2.25f, 0.62f, 1.30f, 0.28f, 0.34f, 0.27f)
+        box(x, 0.72f, z, 1.25f, 0.32f, 0.95f, 0.35f, 0.40f, 0.31f)
+        for (side in listOf(-1f, 1f)) {
+            box(x, 0.18f, z + side * 0.68f, 2.05f, 0.28f, 0.18f, 0.11f, 0.13f, 0.12f)
+            for (wheel in -2..2) {
+                sphere(x + wheel * 0.36f, 0.19f, z + side * 0.79f, 0.16f, 0.16f, 0.10f, 0.08f, 0.10f, 0.09f)
+            }
+        }
+        box(x, 0.82f, z - 0.72f, 0.14f, 0.14f, 0.82f, 0.16f, 0.19f, 0.16f, sin(time * 0.3f) * 4f)
     }
 
     private fun soldier(x: Float, z: Float, phase: Float) {
