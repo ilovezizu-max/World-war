@@ -18,6 +18,7 @@ class World3DView(context: Context) : GLSurfaceView(context) {
     private val worldRenderer = WorldRenderer()
     private var lastX = 0f
     private var lastY = 0f
+    private var pinchDistance = 0f
 
     init {
         setEGLContextClientVersion(2)
@@ -28,17 +29,32 @@ class World3DView(context: Context) : GLSurfaceView(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; return true }\n            MotionEvent.ACTION_POINTER_DOWN -> { if (event.pointerCount >= 2) pinchDistance = pointerDistance(event); return true }\n            MotionEvent.ACTION_POINTER_UP -> { pinchDistance = 0f; return true }
+            MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; return true }
+            MotionEvent.ACTION_POINTER_DOWN -> { if (event.pointerCount >= 2) pinchDistance = pointerDistance(event); return true }
+            MotionEvent.ACTION_POINTER_UP -> { pinchDistance = 0f; return true }
             MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2) {
+                    val distance = pointerDistance(event)
+                    if (pinchDistance > 0f) worldRenderer.zoom(pinchDistance - distance)
+                    pinchDistance = distance
+                    return true
+                }
                 val dx = event.x - lastX
                 val dy = event.y - lastY
                 worldRenderer.orbit(dx * 0.45f, dy * 0.25f)
                 lastX = event.x; lastY = event.y
                 return true
             }
-            MotionEvent.ACTION_UP -> return true
+            MotionEvent.ACTION_UP -> { pinchDistance = 0f; return true }
         }
         return true
+    }
+
+    private fun pointerDistance(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val dx = event.getX(0) - event.getX(1)
+        val dy = event.getY(0) - event.getY(1)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
     }
 }
 
@@ -53,12 +69,17 @@ private class WorldRenderer : GLSurfaceView.Renderer {
     private val mvp = FloatArray(16)
     private var angle = -38f
     private var elevation = 34f
+    private var cameraRadius = 52f
     private var startTime = 0L
     private lateinit var cube: FloatBuffer
 
     fun orbit(dx: Float, dy: Float) {
         angle += dx
         elevation = (elevation + dy).coerceIn(15f, 68f)
+    }
+
+    fun zoom(delta: Float) {
+        cameraRadius = (cameraRadius + delta * 0.10f).coerceIn(18f, 112f)
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -111,7 +132,13 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 0f, 0f, 0f, 1f, 0f)
 
         // Broad sculpted battlefield floor and modular terrain.
-        box(0f, -0.32f, 0f, 128f, 0.55f, 128f, 0.20f, 0.34f, 0.22f)\n        // Large traversable continental field: broad biome patches make zooming out meaningful.\n        for (gx in -48..48 step 16) for (gz in -48..48 step 16) {\n            val seed = kotlin.math.abs(gx * 31 + gz * 17) % 100\n            val col = when { seed < 18 -> floatArrayOf(0.17f,0.29f,0.19f); seed < 31 -> floatArrayOf(0.38f,0.34f,0.22f); seed < 43 -> floatArrayOf(0.27f,0.31f,0.34f); else -> floatArrayOf(0.22f,0.36f,0.22f) }\n            box(gx.toFloat(), -0.005f, gz.toFloat(), 15.8f, 0.025f, 15.8f, col[0], col[1], col[2])\n        }
+        box(0f, -0.32f, 0f, 128f, 0.55f, 128f, 0.20f, 0.34f, 0.22f)
+        // Large traversable continental field: broad biome patches make zooming out meaningful.
+        for (gx in -48..48 step 16) for (gz in -48..48 step 16) {
+            val seed = kotlin.math.abs(gx * 31 + gz * 17) % 100
+            val col = when { seed < 18 -> floatArrayOf(0.17f,0.29f,0.19f); seed < 31 -> floatArrayOf(0.38f,0.34f,0.22f); seed < 43 -> floatArrayOf(0.27f,0.31f,0.34f); else -> floatArrayOf(0.22f,0.36f,0.22f) }
+            box(gx.toFloat(), -0.005f, gz.toFloat(), 15.8f, 0.025f, 15.8f, col[0], col[1], col[2])
+        }
         for (x in -5..5) for (z in -5..5) {
             if ((x + z) % 3 == 0) box(x * 1.8f, 0.005f, z * 1.8f, 1.72f, 0.035f, 1.72f, 0.24f, 0.39f, 0.24f)
         }
