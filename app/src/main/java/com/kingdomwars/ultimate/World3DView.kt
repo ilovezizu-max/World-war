@@ -209,6 +209,9 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         // Artillery battery and armored support vehicle.
         artillery(-3.8f, -5.2f)
         armoredVehicle(6.7f, -3.2f, t)
+        // Air support: a patrol fighter and a transport helicopter circling above the battlefield.
+        fighterAircraft(-12.0f + sin(t * 0.18f) * 2.0f, -10.0f + cos(t * 0.18f) * 2.0f, t)
+        helicopter(12.0f + cos(t * 0.14f) * 1.8f, -7.0f + sin(t * 0.14f) * 1.8f, t)
         // Defensive trench line with firing bays.
         box(7.0f, 0.12f, 5.7f, 8.5f, 0.24f, 0.65f, 0.28f, 0.25f, 0.19f)
         for (i in 0..5) {
@@ -236,6 +239,37 @@ private class WorldRenderer : GLSurfaceView.Renderer {
             }
         }
         box(x, 0.82f, z - 0.72f, 0.14f, 0.14f, 0.82f, 0.16f, 0.19f, 0.16f, sin(time * 0.3f) * 4f)
+    }
+
+    /** Stylized fixed-wing aircraft with swept wings, tailplanes, cockpit and twin engines. */
+    private fun fighterAircraft(x: Float, z: Float, time: Float) {
+        val y = 7.2f + sin(time * 0.7f) * 0.18f
+        val yaw = 18f + sin(time * 0.18f) * 8f
+        box(x, y, z, 0.42f, 0.38f, 3.2f, 0.34f, 0.39f, 0.43f, yaw)
+        box(x, y + 0.04f, z - 0.1f, 3.9f, 0.12f, 1.15f, 0.25f, 0.30f, 0.35f, yaw)
+        box(x, y + 0.02f, z + 1.25f, 1.55f, 0.10f, 0.52f, 0.27f, 0.32f, 0.37f, yaw)
+        box(x, y + 0.24f, z - 0.25f, 0.30f, 0.25f, 0.72f, 0.16f, 0.22f, 0.28f, yaw)
+        box(x, y + 0.30f, z - 0.18f, 0.24f, 0.10f, 0.55f, 0.12f, 0.18f, 0.24f, yaw)
+        for (side in listOf(-1f, 1f)) {
+            box(x + side * 0.72f, y - 0.02f, z + 0.05f, 0.32f, 0.30f, 0.82f, 0.19f, 0.23f, 0.27f, yaw)
+        }
+    }
+
+    /** Compact utility helicopter with tail boom, skids and animated main rotor. */
+    private fun helicopter(x: Float, z: Float, time: Float) {
+        val y = 5.2f + sin(time * 1.1f) * 0.12f
+        val rotorAngle = time * 720f
+        box(x, y, z, 1.65f, 0.72f, 1.05f, 0.31f, 0.36f, 0.29f)
+        box(x, y + 0.05f, z - 0.42f, 1.12f, 0.42f, 0.38f, 0.22f, 0.29f, 0.25f)
+        box(x, y + 0.12f, z + 1.12f, 0.18f, 0.18f, 2.1f, 0.25f, 0.30f, 0.25f)
+        box(x, y + 0.20f, z + 2.10f, 0.72f, 0.12f, 0.25f, 0.25f, 0.30f, 0.25f)
+        box(x, y + 0.22f, z + 2.08f, 0.12f, 0.68f, 0.22f, 0.25f, 0.30f, 0.25f)
+        box(x, y + 0.48f, z, 2.8f, 0.07f, 0.12f, 0.12f, 0.15f, 0.13f, rotorAngle)
+        box(x, y + 0.48f, z, 0.12f, 0.07f, 2.8f, 0.12f, 0.15f, 0.13f, rotorAngle)
+        for (side in listOf(-1f, 1f)) {
+            box(x + side * 0.52f, y - 0.52f, z + 0.08f, 0.10f, 0.10f, 1.45f, 0.10f, 0.13f, 0.11f)
+            box(x + side * 0.52f, y - 0.32f, z, 0.10f, 0.42f, 0.10f, 0.10f, 0.13f, 0.11f)
+        }
     }
 
     private fun soldier(x: Float, z: Float, phase: Float) {
