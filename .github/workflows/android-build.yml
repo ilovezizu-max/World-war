@@ -1,7 +1,7 @@
 name: Validate Kingdom Wars Core
 on:
   push:
-    branches: [ main, rebuild/3d-strategy-core ]
+    branches: [ main, rebuild/3d-strategy-core, integration/open-source-systems ]
   workflow_dispatch:
 permissions:
   contents: read
