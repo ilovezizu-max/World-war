@@ -43,13 +43,13 @@ class GameEngine(private val context: Context? = null) {
     data class Event(val turn: Int, val text: String)
     data class Treaty(val a: Int, val b: Int, var relation: Relation, var expires: Int = -1)
 
-    val mapWidth = 128
-    val mapHeight = 128
+    val mapWidth = 512
+    val mapHeight = 512
     val tiles: Array<Array<Tile>> = Array(mapHeight) { y ->
         Array(mapWidth) { x ->
             val roll = Random(x * 7919 + y * 104729).nextInt(100)
             val terrain = when {
-                x < 4 || y < 4 || x > 123 || y > 123 -> Terrain.WATER
+                x < 8 || y < 8 || x > 503 || y > 503 -> Terrain.WATER
                 roll < 7 -> Terrain.FOREST
                 roll < 13 -> Terrain.HILLS
                 roll < 16 -> Terrain.MOUNTAIN
@@ -60,10 +60,10 @@ class GameEngine(private val context: Context? = null) {
         }
     }
     val nations = mutableListOf(
-        Nation(0, "Northern Union", capitalX = 20, capitalY = 20),
-        Nation(1, "Eastern Dominion", capitalX = 106, capitalY = 22),
-        Nation(2, "Southern Republic", capitalX = 22, capitalY = 105),
-        Nation(3, "Western Coalition", capitalX = 105, capitalY = 105)
+        Nation(0, "Northern Union", capitalX = 48, capitalY = 48),
+        Nation(1, "Eastern Dominion", capitalX = 463, capitalY = 48),
+        Nation(2, "Southern Republic", capitalX = 48, capitalY = 463),
+        Nation(3, "Western Coalition", capitalX = 463, capitalY = 463)
     )
     val units = mutableListOf<Unit>()
     val treaties = mutableListOf<Treaty>()
