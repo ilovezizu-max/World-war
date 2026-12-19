@@ -16,6 +16,20 @@ import javax.microedition.khronos.opengles.GL10
 /** First playable 3D presentation layer: stylized terrain, settlement, troops and an animated tank. */
 class World3DView(context: Context) : GLSurfaceView(context) {
     private val worldRenderer = WorldRenderer()
+    private var gameEngine: GameEngine? = null
+
+    fun attachGameEngine(engine: GameEngine) {
+        gameEngine = engine
+        refreshGameState()
+    }
+
+    fun refreshGameState() {
+        val engine = gameEngine ?: return
+        val snapshot = synchronized(engine) {
+            engine.units.map { UnitRenderSnapshot(it.id, it.owner, it.type, it.x, it.y, it.hp) }
+        }
+        queueEvent { worldRenderer.setUnits(snapshot) }
+    }
     private var lastX = 0f
     private var lastY = 0f
     private var pinchDistance = 0f
@@ -58,7 +72,13 @@ class World3DView(context: Context) : GLSurfaceView(context) {
     }
 }
 
+private data class UnitRenderSnapshot(val id: Long, val owner: Int, val type: GameEngine.UnitType, val x: Int, val y: Int, val hp: Int)
+
 private class WorldRenderer : GLSurfaceView.Renderer {
+    private var liveUnits: List<UnitRenderSnapshot> = emptyList()
+    private val focusX = -44f
+    private val focusZ = -44f
+    fun setUnits(snapshot: List<UnitRenderSnapshot>) { liveUnits = snapshot }
     private var program = 0
     private var positionHandle = 0
     private var colorHandle = 0
@@ -129,7 +149,7 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         val eyeX = (sin(rad) * cos(elev) * radius).toFloat()
         val eyeY = (sin(elev) * radius + 2.5).toFloat()
         val eyeZ = (cos(rad) * cos(elev) * radius).toFloat()
-        Matrix.setLookAtM(view, 0, eyeX, eyeY, eyeZ, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setLookAtM(view, 0, eyeX + focusX, eyeY, eyeZ + focusZ, focusX, 0f, focusZ, 0f, 1f, 0f)
 
         // Broad sculpted battlefield floor and modular terrain.
         box(0f, -0.32f, 0f, 128f, 0.55f, 128f, 0.20f, 0.34f, 0.22f)
@@ -212,6 +232,31 @@ private class WorldRenderer : GLSurfaceView.Renderer {
         // Air support: a patrol fighter and a transport helicopter circling above the battlefield.
         fighterAircraft(-12.0f + sin(t * 0.18f) * 2.0f, -10.0f + cos(t * 0.18f) * 2.0f, t)
         helicopter(12.0f + cos(t * 0.14f) * 1.8f, -7.0f + sin(t * 0.14f) * 1.8f, t)
+        // Render live units from the strategy simulation.
+        liveUnits.forEach { unit ->
+            val wx = unit.x - 64f
+            val wz = unit.y - 64f
+            val c = when (unit.owner) {
+                0 -> floatArrayOf(0.20f, 0.48f, 0.86f)
+                1 -> floatArrayOf(0.82f, 0.24f, 0.20f)
+                2 -> floatArrayOf(0.88f, 0.72f, 0.20f)
+                else -> floatArrayOf(0.28f, 0.68f, 0.38f)
+            }
+            val heavy = unit.type == GameEngine.UnitType.TANK ||
+                unit.type == GameEngine.UnitType.APC ||
+                unit.type == GameEngine.UnitType.WARSHIP ||
+                unit.type == GameEngine.UnitType.SUBMARINE
+            val airborne = unit.type == GameEngine.UnitType.HELICOPTER ||
+                unit.type == GameEngine.UnitType.FIGHTER ||
+                unit.type == GameEngine.UnitType.BOMBER
+            val y = if (airborne) 4.2f else 0.28f
+            box(wx, y, wz, if (heavy) 1.25f else 0.62f, 0.42f,
+                if (heavy) 1.65f else 0.72f, c[0], c[1], c[2])
+            if (heavy) box(wx, y + 0.30f, wz, 0.58f, 0.22f, 0.72f,
+                c[0] * 0.82f, c[1] * 0.82f, c[2] * 0.82f)
+            else sphere(wx, y + 0.34f, wz, 0.16f, 0.16f, 0.16f, 0.72f, 0.58f, 0.42f)
+        }
+
         // Defensive trench line with firing bays.
         box(7.0f, 0.12f, 5.7f, 8.5f, 0.24f, 0.65f, 0.28f, 0.25f, 0.19f)
         for (i in 0..5) {
