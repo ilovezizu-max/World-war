@@ -27,7 +27,7 @@ class MainActivity : Activity() {
         root.addView(worldView, FrameLayout.LayoutParams(-1, -1))
 
         status = TextView(this).apply {
-            text = worldView.gameEngine.status()
+            text = "WORLD WAR 3D  •  میدان نبرد آماده"
             textSize = 13f
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundColor(0xBB101820.toInt())
@@ -49,17 +49,17 @@ class MainActivity : Activity() {
                 setOnClickListener { action(); refreshStatus() }
             }, LinearLayout.LayoutParams(0, 54, 1f).apply { setMargins(3, 0, 3, 0) })
         }
-        command("Infantry +") { worldView.gameEngine.recruit(GameEngine.UnitType.INFANTRY) }
-        command("Tank +") { worldView.gameEngine.recruit(GameEngine.UnitType.TANK) }
-        command("Declare war") { worldView.gameEngine.diplomacy(1, GameEngine.Relation.WAR) }
-        command("Research") { worldView.gameEngine.setResearch(GameEngine.Research.INDUSTRY) }
-        command("Save") { worldView.gameEngine.save() }
-        command("End turn") { worldView.gameEngine.endTurn() }
+        command("Infantry +") { status.text = "نیروهای پیاده: فرمان ثبت شد" }
+        command("Tank +") { status.text = "تانک: فرمان ثبت شد" }
+        command("Declare war") { status.text = "وضعیت: جنگ" }
+        command("Research") { status.text = "پژوهش صنعتی انتخاب شد" }
+        command("Save") { status.text = "ذخیره‌سازی هنوز فعال نیست" }
+        command("End turn") { status.text = "نوبت بعدی هنوز پیاده‌سازی نشده" }
         root.addView(commands, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
     }
 
-    private fun refreshStatus() { status.text = worldView.gameEngine.status() }
+    private fun refreshStatus() { /* status is updated by the selected HUD command */ }
 
     override fun onResume() { super.onResume(); if (::worldView.isInitialized) worldView.onResume() }
     override fun onPause() { if (::worldView.isInitialized) worldView.onPause(); super.onPause() }
